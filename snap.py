@@ -5,7 +5,6 @@ from datetime import datetime, timezone
 from aiohttp import ClientSession
 from blinkpy.blinkpy import Blink
 from blinkpy.auth import Auth
-from blinkpy.helpers.util import json_load
 
 async def capture_sky():
     token_data = json.loads(os.environ["BLINK_TOKEN_JSON"])
@@ -13,21 +12,19 @@ async def capture_sky():
 
     session = ClientSession()
     blink = Blink(session=session)
-    auth = Auth(token_data, no_prompt=True)
-    blink.auth = auth
+    blink.auth = Auth(token_data, no_prompt=True, session=session)
     await blink.start()
 
     if camera_name not in blink.cameras:
         available = list(blink.cameras.keys())
         await session.close()
-        raise ValueError(f"Camera '{camera name}' not found. Available: {available}")
+        raise ValueError(f"Camera '{camera_name}' not found. Available: {available}")
 
-    camera = blink.cameras[camera name]
+    camera = blink.cameras[camera_name]
     await camera.snap_picture()
     await blink.refresh(force=True)
     await camera.image_to_file("skycam.jpg")
 
-    # Save timestamp for the web app
     with open("status.json", "w") as f:
         json.dump({"updated_utc": datetime.now(timezone.utc).isoformat()}, f)
 
