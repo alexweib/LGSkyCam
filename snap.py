@@ -57,7 +57,6 @@ async def fetch_weather(session):
 
 def burn_overlay(image_path, wx, dt_local):
     img = Image.open(image_path).convert("RGBA")
-    # Standardize to 1280x720 16:9 broadcast canvas for crisp text
     img = img.resize((1280, 720), Image.Resampling.LANCZOS)
     overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
@@ -68,38 +67,30 @@ def burn_overlay(image_path, wx, dt_local):
     bx1, by1, bx2, by2 = 20, 18, W - 20, 108
     draw.rectangle([bx1, by1, bx2, by2], fill=(255, 255, 255, 240))
 
-    # Left Logo & WEIBEL WEATHER NETWORK
-    left_x = bx1 + 14
-    if os.path.exists("weibel-logo.png"):
-        logo = Image.open("weibel-logo.png").convert("RGBA")
-        lh = 74
-        lw = int(logo.width * (lh / logo.height))
-        logo = logo.resize((lw, lh), Image.Resampling.LANCZOS)
-        overlay.paste(logo, (left_x, by1 + 8), logo)
-        left_x += lw + 12
-
-    f_brand = load_font(44, bold=True)
-    f_sub = load_font(17, bold=True)
-    draw.text((left_x, by1 + 12), "WEIBEL", fill=(105, 18, 22, 255), font=f_brand)
+    # Left Brand Text: WEIBEL WEATHER NETWORK
+    left_x = bx1 + 22
+    f_brand = load_font(48, bold=True)
+    f_sub = load_font(18, bold=True)
+    draw.text((left_x, by1 + 10), "WEIBEL", fill=(105, 18, 22, 255), font=f_brand)
     draw.text((left_x + 2, by1 + 60), "WEATHER NETWORK", fill=(15, 23, 42, 255), font=f_sub)
 
     # Vertical Dividers
-    div1_x = 365
+    div1_x = 290
     div2_x = W - 175
     draw.line([(div1_x, by1 + 10), (div1_x, by2 - 10)], fill=(180, 188, 200, 255), width=2)
     draw.line([(div2_x, by1 + 10), (div2_x, by2 - 10)], fill=(180, 188, 200, 255), width=2)
 
     # Center Title: LAKE GEORGE
-    f_title = load_font(54, bold=True)
+    f_title = load_font(56, bold=True)
     title_text = "LAKE GEORGE"
     tb = draw.textbbox((0, 0), title_text, font=f_title)
     tw = tb[2] - tb[0]
     tx = div1_x + ((div2_x - div1_x) - tw) // 2
-    draw.text((tx, by1 + 16), title_text, fill=(10, 14, 22, 255), font=f_title)
+    draw.text((tx, by1 + 15), title_text, fill=(10, 14, 22, 255), font=f_title)
 
-    # Right Logo: LGPOA
-    if os.path.exists("lgpoa-logo.png"):
-        rlogo = Image.open("lgpoa-logo.png").convert("RGBA")
+    # Right Logo: LGPOA-50-logo.png
+    if os.path.exists("LGPOA-50-logo.png"):
+        rlogo = Image.open("LGPOA-50-logo.png").convert("RGBA")
         rh = 80
         rw = int(rlogo.width * (rh / rlogo.height))
         rlogo = rlogo.resize((rw, rh), Image.Resampling.LANCZOS)
@@ -107,14 +98,14 @@ def burn_overlay(image_path, wx, dt_local):
         overlay.paste(rlogo, (rx, by1 + 5), rlogo)
 
     # 2. Black Telemetry Ticker Bar
-    tx1, ty1, tx2, ty2 = 112, 108, W - 175, 144
+    tx1, ty1, tx2, ty2 = 85, 108, W - 175, 144
     draw.rectangle([tx1, ty1, tx2, ty2], fill=(10, 12, 16, 238))
     ticker_str = (
         f"TEMP: {wx['temp']}°   DP: {wx['dp']}°   WIND: {wx['wind']}   "
         f"GUST: {wx['gust']}   GUST 1H: {wx['gust1h']}   GUST 24H: {wx['gust24h']}   RAIN: {wx['rain']}"
     )
     f_ticker = load_font(21, bold=True)
-    draw.text((tx1 + 14, ty1 + 6), ticker_str, fill=(255, 255, 255, 255), font=f_ticker)
+    draw.text((tx1 + 16, ty1 + 6), ticker_str, fill=(255, 255, 255, 255), font=f_ticker)
 
     # 3. Top-Right Timestamp Box
     ts_x1, ts_y1, ts_x2, ts_y2 = W - 175, 108, W - 20, 152
