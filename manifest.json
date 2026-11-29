@@ -1,16 +1,23 @@
 {
   "name": "Weibel Weather Network - Lake George",
   "short_name": "LG Sky Cam",
-  "start_url": "./index.html",
+  "start_url": "/LGSkyCam/",
+  "scope": "/LGSkyCam/",
   "display": "standalone",
   "background_color": "#0b111e",
   "theme_color": "#0b111e",
   "icons": [
     {
-      "src": "app-icon.png?v=2",
+      "src": "app-icon.png?v=3",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "app-icon.png?v=3",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "maskable"
     }
   ]
 }
