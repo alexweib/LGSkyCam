@@ -21,7 +21,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install blinkpy aiohttp
+        run: pip install blinkpy aiohttp pillow
 
       - name: Take Blink Snapshot
         env:
