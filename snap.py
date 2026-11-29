@@ -12,14 +12,14 @@ LAT = 43.956
 LON = -84.948
 
 def deg_to_compass(deg):
-    dirs = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"]
+    dirs = ("N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW")
     return dirs[round(deg / 22.5) % 16]
 
 def load_font(size, bold=True):
-    paths = [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf",
+    paths = (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    ]
+    )
     for p in paths:
         if os.path.exists(p):
             return ImageFont.truetype(p, size)
@@ -42,23 +42,28 @@ async def fetch_weather(session):
     async with session.get(base_url, params=params) as resp:
         data = await resp.json()
 
-    cur = data["current"]
-    now_hour = cur["time"][:13]
-    times = data["hourly"]["time"]
-    idx = next((i for i, t in enumerate(times) if t.startswith(now_hour)), len(times) - 1)
+    cur = data.get("current", {})
+    hourly = data.get("hourly", {})
+    now_hour = str(cur.get("time", ""))[:13]
+    times = hourly.get("time", [])
+    idx = next((i for i, t in enumerate(times) if t.startswith(now_hour)), max(0, len(times) - 1))
 
     start_24 = max(0, idx - 23)
-    gusts_24 = [v for v in data["hourly"]["wind_gusts_10m"][start_24:idx + 1] if v is not None]
-    gusts_1h = [v for v in data["hourly"]["wind_gusts_10m"][max(0, idx - 1):idx + 1] if v is not None]
-    rain_24 = sum(v or 0 for v in data["hourly"]["precipitation"][start_24:idx + 1])
+    all_gusts = hourly.get("wind_gusts_10m", [])
+    all_rain = hourly.get("precipitation", [])
 
+    gusts_24 = [v for v in all_gusts[start_24:idx + 1] if v is not None]
+    gusts_1h = [v for v in all_gusts[max(0, idx - 1):idx + 1] if v is not None]
+    rain_24 = sum(v or 0 for v in all_rain[start_24:idx + 1])
+
+    cur_gust = round(cur.get("wind_gusts_10m", 0))
     return {
-        "temp": round(cur["temperature_2m"]),
-        "dp": round(cur["dew_point_2m"]),
-        "wind": f"{deg_to_compass(cur['wind_direction_10m'])} {round(cur['wind_speed_10m'])}",
-        "gust": round(cur["wind_gusts_10m"]),
-        "gust1h": round(max(gusts_1h)) if gusts_1h else round(cur["wind_gusts_10m"]),
-        "gust24h": round(max(gusts_24)) if gusts_24 else round(cur["wind_gusts_10m"]),
+        "temp": round(cur.get("temperature_2m", 0)),
+        "dp": round(cur.get("dew_point_2m", 0)),
+        "wind": f"{deg_to_compass(cur.get('wind_direction_10m', 0))} {round(cur.get('wind_speed_10m', 0))}",
+        "gust": cur_gust,
+        "gust1h": round(max(gusts_1h)) if gusts_1h else cur_gust,
+        "gust24h": round(max(gusts_24)) if gusts_24 else cur_gust,
         "rain": f"{rain_24:.2f}\"",
     }
 
@@ -72,26 +77,25 @@ def burn_overlay(image_path, wx, dt_local):
 
     # 1. Top White Broadcast Banner
     bx1, by1, bx2, by2 = 20, 18, W - 20, 108
-    draw.rectangle([bx1, by1, bx2, by2], fill=(255, 255, 255, 240))
+    draw.rectangle((bx1, by1, bx2, by2), fill=(255, 255, 255, 240))
 
     # Left Brand Text: WEIBEL WEATHER NETWORK
     left_x = bx1 + 22
-    f_brand = load_font(48, bold=True)
-    f_sub = load_font(18, bold=True)
+    f_brand = load_font(48)
+    f_sub = load_font(18)
     draw.text((left_x, by1 + 10), "WEIBEL", fill=(105, 18, 22, 255), font=f_brand)
     draw.text((left_x + 2, by1 + 60), "WEATHER NETWORK", fill=(15, 23, 42, 255), font=f_sub)
 
     # Vertical Dividers
     div1_x = 290
     div2_x = W - 175
-    draw.line([(div1_x, by1 + 10), (div1_x, by2 - 10)], fill=(180, 188, 200, 255), width=2)
-    draw.line([(div2_x, by1 + 10), (div2_x, by2 - 10)], fill=(180, 188, 200, 255), width=2)
+    draw.line(((div1_x, by1 + 10), (div1_x, by2 - 10)), fill=(180, 188, 200, 255), width=2)
+    draw.line(((div2_x, by1 + 10), (div2_x, by2 - 10)), fill=(180, 188, 200, 255), width=2)
 
     # Center Title: LAKE GEORGE
-    f_title = load_font(56, bold=True)
+    f_title = load_font(56)
     title_text = "LAKE GEORGE"
-    tb = draw.textbbox((0, 0), title_text, font=f_title)
-    tw = tb - tb
+    tw = int(draw.textlength(title_text, font=f_title))
     tx = div1_x + ((div2_x - div1_x) - tw) // 2
     draw.text((tx, by1 + 15), title_text, fill=(10, 14, 22, 255), font=f_title)
 
@@ -106,18 +110,18 @@ def burn_overlay(image_path, wx, dt_local):
 
     # 2. Black Telemetry Ticker Bar
     tx1, ty1, tx2, ty2 = 85, 108, W - 175, 144
-    draw.rectangle([tx1, ty1, tx2, ty2], fill=(10, 12, 16, 238))
+    draw.rectangle((tx1, ty1, tx2, ty2), fill=(10, 12, 16, 238))
     ticker_str = (
         f"TEMP: {wx['temp']}°   DP: {wx['dp']}°   WIND: {wx['wind']}   "
         f"GUST: {wx['gust']}   GUST 1H: {wx['gust1h']}   GUST 24H: {wx['gust24h']}   RAIN: {wx['rain']}"
     )
-    f_ticker = load_font(21, bold=True)
+    f_ticker = load_font(21)
     draw.text((tx1 + 16, ty1 + 6), ticker_str, fill=(255, 255, 255, 255), font=f_ticker)
 
     # 3. Top-Right Timestamp Box
     ts_x1, ts_y1, ts_x2, ts_y2 = W - 175, 108, W - 20, 152
-    draw.rectangle([ts_x1, ts_y1, ts_x2, ts_y2], fill=(15, 23, 42, 235))
-    f_ts = load_font(14, bold=True)
+    draw.rectangle((ts_x1, ts_y1, ts_x2, ts_y2), fill=(15, 23, 42, 235))
+    f_ts = load_font(14)
     date_line = dt_local.strftime("%-m/%-d/%Y %-I:%M %p")
     day_line = dt_local.strftime("%a %-I:%M %p").upper()
     draw.text((ts_x1 + 10, ts_y1 + 4), date_line, fill=(255, 255, 255, 255), font=f_ts)
@@ -125,9 +129,9 @@ def burn_overlay(image_path, wx, dt_local):
 
     # 4. LIVE Pill Badge
     lx1, ly1, lx2, ly2 = W - 135, 160, W - 20, 198
-    draw.rounded_rectangle([lx1, ly1, lx2, ly2], radius=6, fill=(135, 24, 28, 230), outline=(255, 255, 255, 80), width=1)
-    draw.ellipse([lx1 + 12, ly1 + 10, lx1 + 30, ly1 + 28], fill=(255, 255, 255, 255), outline=(220, 38, 38, 255), width=3)
-    f_live = load_font(22, bold=True)
+    draw.rectangle((lx1, ly1, lx2, ly2), fill=(135, 24, 28, 230), outline=(255, 255, 255, 80), width=1)
+    draw.ellipse((lx1 + 12, ly1 + 10, lx1 + 30, ly1 + 28), fill=(255, 255, 255, 255), outline=(220, 38, 38, 255), width=3)
+    f_live = load_font(22)
     draw.text((lx1 + 38, ly1 + 6), "LIVE", fill=(255, 255, 255, 255), font=f_live)
 
     final_img = Image.alpha_composite(img, overlay).convert("RGB")
@@ -138,31 +142,32 @@ async def capture_sky():
     camera_name = os.environ["BLINK_CAMERA_NAME"]
 
     session = ClientSession()
-    blink = Blink(session=session)
-    blink.auth = Auth(token_data, no_prompt=True, session=session)
-    await blink.start()
+    try:
+        blink = Blink(session=session)
+        blink.auth = Auth(token_data, no_prompt=True, session=session)
+        await blink.start()
 
-    if camera_name not in blink.cameras:
-        available = list(blink.cameras.keys())
+        if camera_name not in blink.cameras:
+            available = list(blink.cameras.keys())
+            raise ValueError(f"Camera '{camera_name}' not found. Available: {available}")
+
+        camera = blink.cameras[camera_name]
+        await camera.snap_picture()
+        await blink.refresh(force=True)
+        await camera.image_to_file("skycam.jpg")
+
+        wx = await fetch_weather(session)
+        now_utc = datetime.now(timezone.utc)
+        now_detroit = now_utc.astimezone(ZoneInfo("America/Detroit"))
+
+        burn_overlay("skycam.jpg", wx, now_detroit)
+
+        with open("status.json", "w") as f:
+            json.dump({"updated_utc": now_utc.isoformat()}, f)
+
+        print("Snapshot with broadcast overlay saved successfully!")
+    finally:
         await session.close()
-        raise ValueError(f"Camera '{camera_name}' not found. Available: {available}")
-
-    camera = blink.cameras[camera_name]
-    await camera.snap_picture()
-    await blink.refresh(force=True)
-    await camera.image_to_file("skycam.jpg")
-
-    wx = await fetch_weather(session)
-    now_utc = datetime.now(timezone.utc)
-    now_detroit = now_utc.astimezone(ZoneInfo("America/Detroit"))
-
-    burn_overlay("skycam.jpg", wx, now_detroit)
-
-    with open("status.json", "w") as f:
-        json.dump({"updated_utc": now_utc.isoformat()}, f)
-
-    await session.close()
-    print("Snapshot with broadcast overlay saved successfully!")
 
 if __name__ == "__main__":
     asyncio.run(capture_sky())
