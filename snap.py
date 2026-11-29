@@ -9,7 +9,7 @@ from blinkpy.helpers.util import json_load
 
 async def capture_sky():
     token_data = json.loads(os.environ["BLINK_TOKEN_JSON"])
-    camera_name = os.environ["Lake George Sky Cam"]
+    camera_name = os.environ["BLINK_CAMERA_NAME"]
 
     session = ClientSession()
     blink = Blink(session=session)
