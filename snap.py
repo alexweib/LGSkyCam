@@ -9,7 +9,7 @@ from blinkpy.helpers.util import json_load
 
 async def capture_sky():
     token_data = json.loads(os.environ["BLINK_TOKEN_JSON"])
-    camera_name = os.environ["BLINK_CAMERA_NAME"]
+    camera_name = os.environ["Lake George Sky Cam"]
 
     session = ClientSession()
     blink = Blink(session=session)
@@ -20,9 +20,9 @@ async def capture_sky():
     if camera_name not in blink.cameras:
         available = list(blink.cameras.keys())
         await session.close()
-        raise ValueError(f"Camera '{camera_name}' not found. Available: {available}")
+        raise ValueError(f"Camera '{camera name}' not found. Available: {available}")
 
-    camera = blink.cameras[camera_name]
+    camera = blink.cameras[camera name]
     await camera.snap_picture()
     await blink.refresh(force=True)
     await camera.image_to_file("skycam.jpg")
