@@ -66,6 +66,7 @@
   </div>
   <script>
     document.getElementById("skyImg").src = "skycam.jpg?t=" + Date.now();
+    if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
   </script>
 </body>
 </html>
