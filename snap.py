@@ -29,7 +29,6 @@ async def fetch_weather(session):
     url = f"https://open-meteo.com{LAT}&longitude={LON}&current=temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=wind_gusts_10m,precipitation&past_days=1&forecast_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FDetroit"
     async with session.get(url) as resp:
         data = await resp.json()
-    )
     async with session.get(url) as resp:
         data = await resp.json()
 
