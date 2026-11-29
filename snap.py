@@ -1,9 +1,10 @@
 import asyncio
 import json
 import os
+import socket
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
-from aiohttp import ClientSession
+from aiohttp import ClientSession, ClientTimeout, TCPConnector
 from blinkpy.blinkpy import Blink
 from blinkpy.auth import Auth
 from PIL import Image, ImageDraw, ImageFont
@@ -15,7 +16,7 @@ def deg_to_compass(deg):
     dirs = ("N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW")
     return dirs[round(deg / 22.5) % 16]
 
-def load_font(size, bold=True):
+def load_font(size):
     paths = (
         "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
@@ -25,7 +26,7 @@ def load_font(size, bold=True):
             return ImageFont.truetype(p, size)
     return ImageFont.load_default()
 
-async def fetch_weather(session):
+async def fetch_weather():
     base_url = "https://" + "api.open-meteo.com" + "/v1/forecast"
     params = {
         "latitude": LAT,
@@ -39,33 +40,50 @@ async def fetch_weather(session):
         "precipitation_unit": "inch",
         "timezone": "America/Detroit",
     }
-    async with session.get(base_url, params=params) as resp:
-        data = await resp.json()
 
-    cur = data.get("current", {})
-    hourly = data.get("hourly", {})
-    now_hour = str(cur.get("time", ""))[:13]
-    times = hourly.get("time", [])
-    idx = next((i for i, t in enumerate(times) if t.startswith(now_hour)), max(0, len(times) - 1))
+    connector = TCPConnector(family=socket.AF_INET)
+    timeout = ClientTimeout(total=12)
 
-    start_24 = max(0, idx - 23)
-    all_gusts = hourly.get("wind_gusts_10m", [])
-    all_rain = hourly.get("precipitation", [])
+    try:
+        async with ClientSession(connector=connector, timeout=timeout) as wx_session:
+            async with wx_session.get(base_url, params=params) as resp:
+                data = await resp.json()
 
-    gusts_24 = [v for v in all_gusts[start_24:idx + 1] if v is not None]
-    gusts_1h = [v for v in all_gusts[max(0, idx - 1):idx + 1] if v is not None]
-    rain_24 = sum(v or 0 for v in all_rain[start_24:idx + 1])
+        cur = data.get("current", {})
+        hourly = data.get("hourly", {})
+        now_hour = str(cur.get("time", ""))[:13]
+        times = hourly.get("time", [])
+        idx = next((i for i, t in enumerate(times) if t.startswith(now_hour)), max(0, len(times) - 1))
 
-    cur_gust = round(cur.get("wind_gusts_10m", 0))
-    return {
-        "temp": round(cur.get("temperature_2m", 0)),
-        "dp": round(cur.get("dew_point_2m", 0)),
-        "wind": f"{deg_to_compass(cur.get('wind_direction_10m', 0))} {round(cur.get('wind_speed_10m', 0))}",
-        "gust": cur_gust,
-        "gust1h": round(max(gusts_1h)) if gusts_1h else cur_gust,
-        "gust24h": round(max(gusts_24)) if gusts_24 else cur_gust,
-        "rain": f"{rain_24:.2f}\"",
-    }
+        start_24 = max(0, idx - 23)
+        all_gusts = hourly.get("wind_gusts_10m", [])
+        all_rain = hourly.get("precipitation", [])
+
+        gusts_24 = [v for v in all_gusts[start_24:idx + 1] if v is not None]
+        gusts_1h = [v for v in all_gusts[max(0, idx - 1):idx + 1] if v is not None]
+        rain_24 = sum(v or 0 for v in all_rain[start_24:idx + 1])
+
+        cur_gust = round(cur.get("wind_gusts_10m", 0))
+        return {
+            "temp": f"{round(cur.get('temperature_2m', 0))}°",
+            "dp": f"{round(cur.get('dew_point_2m', 0))}°",
+            "wind": f"{deg_to_compass(cur.get('wind_direction_10m', 0))} {round(cur.get('wind_speed_10m', 0))}",
+            "gust": str(cur_gust),
+            "gust1h": str(round(max(gusts_1h)) if gusts_1h else cur_gust),
+            "gust24h": str(round(max(gusts_24)) if gusts_24 else cur_gust),
+            "rain": f"{rain_24:.2f}\"",
+        }
+    except Exception as e:
+        print("Weather API warning (using fallback):", repr(e))
+        return {
+            "temp": "--°",
+            "dp": "--°",
+            "wind": "--",
+            "gust": "--",
+            "gust1h": "--",
+            "gust24h": "--",
+            "rain": "--\"",
+        }
 
 def burn_overlay(image_path, wx, dt_local):
     img = Image.open(image_path).convert("RGBA")
@@ -112,7 +130,7 @@ def burn_overlay(image_path, wx, dt_local):
     tx1, ty1, tx2, ty2 = 85, 108, W - 175, 144
     draw.rectangle((tx1, ty1, tx2, ty2), fill=(10, 12, 16, 238))
     ticker_str = (
-        f"TEMP: {wx['temp']}°   DP: {wx['dp']}°   WIND: {wx['wind']}   "
+        f"TEMP: {wx['temp']}   DP: {wx['dp']}   WIND: {wx['wind']}   "
         f"GUST: {wx['gust']}   GUST 1H: {wx['gust1h']}   GUST 24H: {wx['gust24h']}   RAIN: {wx['rain']}"
     )
     f_ticker = load_font(21)
@@ -156,7 +174,7 @@ async def capture_sky():
         await blink.refresh(force=True)
         await camera.image_to_file("skycam.jpg")
 
-        wx = await fetch_weather(session)
+        wx = await fetch_weather()
         now_utc = datetime.now(timezone.utc)
         now_detroit = now_utc.astimezone(ZoneInfo("America/Detroit"))
 
