@@ -1,15 +1,16 @@
 {
-  "name": "Live Sky Cam",
-  "short_name": "Sky Cam",
+  "name": "Weibel Weather Network - Lake George",
+  "short_name": "LG Sky Cam",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#0b111e",
+  "theme_color": "#0b111e",
   "icons": [
     {
-      "src": "https://flaticon.com",
+      "src": "app-icon.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
