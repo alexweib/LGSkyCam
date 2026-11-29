@@ -58,8 +58,8 @@
   </div>
 
   <script>
-    const LAT = 43.95594;
-    const LON = -84.940342;
+    const LAT = 43.956;
+    const LON = -84.948;
 
     async function loadWeather() {
       try {
@@ -68,19 +68,22 @@
         document.getElementById("temp").textContent = Math.round(data.current.temperature_2m) + "°F";
         document.getElementById("wind").textContent = Math.round(data.current.wind_speed_10m) + " mph";
         document.getElementById("humidity").textContent = data.current.relative_humidity_2m + "%";
-      } catch (e) { console.error(e); }
+      } catch (e) {
+        console.error("Weather error:", e);
+      }
     }
 
     async function loadImageAndTime() {
-      const bust = "?t=" + new Date().getTime();
+      const bust = "?t=" + Date.now();
       document.getElementById("skyImg").src = "skycam.jpg" + bust;
       try {
         const res = await fetch("status.json" + bust);
+        if (!res.ok) throw new Error("No status.json");
         const data = await res.json();
         const date = new Date(data.updated_utc);
         document.getElementById("timestamp").textContent = "Captured: " + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       } catch (e) {
-        document.getElementById("timestamp").textContent = "Waiting for first snapshot...";
+        document.getElementById("timestamp").textContent = "Captured: check Actions tab";
       }
     }
 
