@@ -26,10 +26,20 @@ def load_font(size, bold=True):
     return ImageFont.load_default()
 
 async def fetch_weather(session):
-    url = f"https://open-meteo.com{LAT}&longitude={LON}&current=temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=wind_gusts_10m,precipitation&past_days=1&forecast_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FDetroit"
-    async with session.get(url) as resp:
-        data = await resp.json()
-    async with session.get(url) as resp:
+    base_url = "https://open-meteo.com"
+    params = {
+        "latitude": LAT,
+        "longitude": LON,
+        "current": "temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m",
+        "hourly": "wind_gusts_10m,precipitation",
+        "past_days": 1,
+        "forecast_days": 1,
+        "temperature_unit": "fahrenheit",
+        "wind_speed_unit": "mph",
+        "precipitation_unit": "inch",
+        "timezone": "America/Detroit",
+    }
+    async with session.get(base_url, params=params) as resp:
         data = await resp.json()
 
     cur = data["current"]
@@ -81,7 +91,7 @@ def burn_overlay(image_path, wx, dt_local):
     f_title = load_font(56, bold=True)
     title_text = "LAKE GEORGE"
     tb = draw.textbbox((0, 0), title_text, font=f_title)
-    tw = tb[2] - tb[0]
+    tw = tb - tb
     tx = div1_x + ((div2_x - div1_x) - tw) // 2
     draw.text((tx, by1 + 15), title_text, fill=(10, 14, 22, 255), font=f_title)
 
