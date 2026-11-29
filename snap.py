@@ -26,7 +26,7 @@ def load_font(size, bold=True):
     return ImageFont.load_default()
 
 async def fetch_weather(session):
-    base_url = "https://open-meteo.com"
+    base_url = "https://" + "api.open-meteo.com" + "/v1/forecast"
     params = {
         "latitude": LAT,
         "longitude": LON,
