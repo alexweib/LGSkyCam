@@ -5,71 +5,283 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Lake George Sky Cam</title>
+  <title>Weibel Weather Network - Lake George</title>
   <link rel="manifest" href="manifest.json" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
-    .container { width: 100%; max-width: 500px; }
-    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    h1 { font-size: 1.4rem; font-weight: 700; }
-    .badge { background: #1e293b; color: #38bdf8; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
-    .cam-card { background: #1e293b; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.4); margin-bottom: 16px; }
-    .cam-card img { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; background: #020617; }
-    .cam-footer { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: #94a3b8; }
-    .weather-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
-    .stat-box { background: #1e293b; padding: 14px; border-radius: 14px; text-align: center; }
-    .stat-label { font-size: 0.75rem; color: #94a3b8; margin-bottom: 4px; text-transform: uppercase; }
-    .stat-val { font-size: 1.25rem; font-weight: 700; color: #f8fafc; }
-    button { width: 100%; background: #38bdf8; color: #0f172a; border: none; padding: 14px; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; }
-    button:active { opacity: 0.85; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Arial Narrow", "Roboto Condensed", Arial, sans-serif; }
+    body {
+      background: #0b111e;
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .broadcast-frame {
+      position: relative;
+      width: 100%;
+      max-width: 1100px;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 14px 35px rgba(0,0,0,0.65);
+    }
+    .sky-feed {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    /* Top White Broadcast Header */
+    .top-banner {
+      position: absolute;
+      top: 2.5%;
+      left: 1.5%;
+      right: 1.5%;
+      height: 12.5%;
+      background: rgba(255, 255, 255, 0.94);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.5%;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+      z-index: 10;
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      height: 82%;
+      padding-right: 1.5%;
+      border-right: 2px solid #cbd5e1;
+      gap: 8px;
+    }
+    .brand-left img {
+      height: 100%;
+      width: auto;
+      object-fit: contain;
+    }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 0.95;
+      color: #0f172a;
+    }
+    .brand-main {
+      font-size: clamp(1rem, 2.5vw, 2.1rem);
+      font-weight: 900;
+      letter-spacing: -0.5px;
+    }
+    .brand-sub {
+      font-size: clamp(0.45rem, 1vw, 0.85rem);
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+    .location-title {
+      flex: 1;
+      text-align: center;
+      color: #0f172a;
+      font-size: clamp(1.1rem, 3.2vw, 2.7rem);
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .brand-right {
+      height: 88%;
+      display: flex;
+      align-items: center;
+      padding-left: 1.5%;
+      border-left: 2px solid #cbd5e1;
+    }
+    .brand-right img {
+      height: 100%;
+      width: auto;
+      object-fit: contain;
+    }
+
+    /* Black Weather Telemetry Ticker Bar */
+    .ticker-bar {
+      position: absolute;
+      top: 15%;
+      left: 8.5%;
+      right: 13.5%;
+      background: rgba(10, 12, 16, 0.92);
+      color: #ffffff;
+      padding: 0.6% 1.4%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: clamp(0.5rem, 1.35vw, 1.15rem);
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      z-index: 9;
+    }
+    .ticker-bar span.label { color: #e2e8f0; }
+
+    /* Top-Right Timestamp Box */
+    .timestamp-box {
+      position: absolute;
+      top: 15%;
+      right: 1.5%;
+      width: 12%;
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      padding: 0.45% 0.6%;
+      text-align: right;
+      font-size: clamp(0.42rem, 0.9vw, 0.78rem);
+      font-weight: 700;
+      line-height: 1.25;
+      z-index: 9;
+    }
+
+    /* LIVE Pill Badge */
+    .live-badge {
+      position: absolute;
+      top: 21.5%;
+      right: 1.5%;
+      background: rgba(127, 29, 29, 0.9);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #ffffff;
+      padding: 0.35% 1.1%;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: clamp(0.55rem, 1.15vw, 0.95rem);
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      z-index: 9;
+    }
+    .live-dot {
+      width: clamp(7px, 0.9vw, 11px);
+      height: clamp(7px, 0.9vw, 11px);
+      background: #ffffff;
+      border: 2px solid #dc2626;
+      border-radius: 50%;
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* Subtle Controls Below Frame */
+    .controls {
+      width: 100%;
+      max-width: 1100px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+    .refresh-btn {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .refresh-btn:active { background: #334155; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>🌤️ Lake George Sky Cam</h1>
-      <span class="badge">AUTO-UPDATES 15M</span>
-    </header>
 
-    <div class="cam-card">
-      <img id="skyImg" src="skycam.jpg" alt="Live Sky View" />
-      <div class="cam-footer">
-        <span id="timestamp">Loading timestamp...</span>
+  <div class="broadcast-frame">
+    <img id="skyImg" class="sky-feed" src="skycam.jpg" alt="Lake George Sky Cam" />
+
+    <!-- Top White Broadcast Header -->
+    <div class="top-banner">
+      <div class="brand-left">
+        <div class="brand-text">
+          <span class="brand-main">WEIBEL</span>
+          <span class="brand-sub">WEATHER NETWORK</span>
+        </div>
+      </div>
+
+      <div class="location-title">LAKE GEORGE</div>
+
+      <div class="brand-right">
+        <img src="LGPOA=50-logo.png" alt="LGPOA" onerror="this.style.display='none'" />
       </div>
     </div>
 
-    <div class="weather-grid">
-      <div class="stat-box">
-        <div class="stat-label">Temp</div>
-        <div class="stat-val" id="temp">--°F</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Wind</div>
-        <div class="stat-val" id="wind">-- mph</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Humidity</div>
-        <div class="stat-val" id="humidity">--%</div>
-      </div>
+    <!-- Black Telemetry Ticker Bar -->
+    <div class="ticker-bar">
+      <span><span class="label">TEMP:</span> <span id="temp">--°</span></span>
+      <span><span class="label">DP:</span> <span id="dp">--°</span></span>
+      <span><span class="label">WIND:</span> <span id="wind">--</span></span>
+      <span><span class="label">GUST:</span> <span id="gust">--</span></span>
+      <span><span class="label">GUST 1H:</span> <span id="gust1h">--</span></span>
+      <span><span class="label">GUST 24H:</span> <span id="gust24h">--</span></span>
+      <span><span class="label">RAIN:</span> <span id="rain">--&quot;</span></span>
     </div>
 
-    <button onclick="refreshAll()">Refresh View</button>
+    <!-- Timestamp Block -->
+    <div class="timestamp-box">
+      <div id="capDateTime">--/--/---- --:--</div>
+      <div id="capDayTime">--- --:--</div>
+    </div>
+
+    <!-- LIVE Badge -->
+    <div class="live-badge">
+      <span class="live-dot"></span>
+      <span>LIVE</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <span>Auto-updates every 15 minutes • Lake George, MI</span>
+    <button class="refresh-btn" onclick="refreshAll()">Refresh Feed</button>
   </div>
 
   <script>
     const LAT = 43.956;
     const LON = -84.948;
 
+    function degToCompass(deg) {
+      const dirs = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+      return dirs[Math.round(deg / 22.5) % 16];
+    }
+
     async function loadWeather() {
       try {
-        const res = await fetch(`https://open-meteo.com{LAT}&longitude=${LON}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph`);
+        const url = `https://open-meteo.com{LAT}&longitude=${LON}`
+          + `&current=temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m`
+          + `&hourly=wind_gusts_10m,precipitation&past_days=1&forecast_days=1`
+          + `&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FDetroit`;
+
+        const res = await fetch(url);
         const data = await res.json();
-        document.getElementById("temp").textContent = Math.round(data.current.temperature_2m) + "°F";
-        document.getElementById("wind").textContent = Math.round(data.current.wind_speed_10m) + " mph";
-        document.getElementById("humidity").textContent = data.current.relative_humidity_2m + "%";
+        const cur = data.current;
+
+        document.getElementById("temp").textContent = Math.round(cur.temperature_2m) + "°";
+        document.getElementById("dp").textContent = Math.round(cur.dew_point_2m) + "°";
+        document.getElementById("wind").textContent = `${degToCompass(cur.wind_direction_10m)} ${Math.round(cur.wind_speed_10m)}`;
+        document.getElementById("gust").textContent = Math.round(cur.wind_gusts_10m);
+
+        // Calculate 1H gust, 24H peak gust, and 24H rain total up to current hour
+        const nowStr = cur.time.slice(0, 13); // e.g., "2026-11-29T16"
+        let idx = data.hourly.time.findIndex(t => t.startsWith(nowStr));
+        if (idx < 0) idx = data.hourly.time.length - 1;
+
+        const start24 = Math.max(0, idx - 23);
+        const gusts24 = data.hourly.wind_gusts_10m.slice(start24, idx + 1).filter(v => v != null);
+        const gusts1h = data.hourly.wind_gusts_10m.slice(Math.max(0, idx - 1), idx + 1).filter(v => v != null);
+        const rain24 = data.hourly.precipitation.slice(start24, idx + 1).reduce((a, b) => a + (b || 0), 0);
+
+        document.getElementById("gust1h").textContent = gusts1h.length ? Math.round(Math.max(...gusts1h)) : Math.round(cur.wind_gusts_10m);
+        document.getElementById("gust24h").textContent = gusts24.length ? Math.round(Math.max(...gusts24)) : Math.round(cur.wind_gusts_10m);
+        document.getElementById("rain").textContent = rain24.toFixed(2) + '"';
       } catch (e) {
-        console.error("Weather error:", e);
+        console.error("Weather fetch error:", e);
       }
     }
 
@@ -78,12 +290,17 @@
       document.getElementById("skyImg").src = "skycam.jpg" + bust;
       try {
         const res = await fetch("status.json" + bust);
-        if (!res.ok) throw new Error("No status.json");
         const data = await res.json();
-        const date = new Date(data.updated_utc);
-        document.getElementById("timestamp").textContent = "Captured: " + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const d = new Date(data.updated_utc);
+
+        const datePart = d.toLocaleDateString("en-US", { month: "numeric", day: "numeric", year: "numeric" });
+        const timePart = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+        const dayPart = d.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
+
+        document.getElementById("capDateTime").textContent = `${datePart} ${timePart}`;
+        document.getElementById("capDayTime").textContent = `${dayPart} ${timePart}`;
       } catch (e) {
-        document.getElementById("timestamp").textContent = "Captured: check Actions tab";
+        console.error("Timestamp error:", e);
       }
     }
 
