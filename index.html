@@ -80,7 +80,7 @@
   <div class="controls">
     <span id="statusText">Auto-updates every 15 minutes • Lake George, MI</span>
     <div class="btn-group">
-      <button id="jazzBtn" onclick="toggleJazz()">🎵 Smooth Jazz: OFF</button>
+      <button id="jazzBtn" onclick="toggleJazz()">🎵 Music: OFF</button>
       <button id="skipBtn" onclick="nextTrack()" style="display:none;">⏭️ Next</button>
       <button onclick="document.getElementById('skyImg').src='skycam.jpg?t='+Date.now()">Refresh Feed</button>
     </div>
@@ -114,7 +114,7 @@
     function playCurrentTrack() {
       player.src = encodeURI(playlist[currentTrack]);
       player.play().then(() => {
-        jazzBtn.textContent = "🎵 Smooth Jazz: ON";
+        jazzBtn.textContent = "🎵 Music: ON";
         jazzBtn.classList.add("playing");
         skipBtn.style.display = "inline-block";
       }).catch(err => {
@@ -134,13 +134,13 @@
           playCurrentTrack();
         } else {
           player.play();
-          jazzBtn.textContent = "🎵 Smooth Jazz: ON";
+          jazzBtn.textContent = "🎵 Music: ON";
           jazzBtn.classList.add("playing");
           skipBtn.style.display = "inline-block";
         }
       } else {
         player.pause();
-        jazzBtn.textContent = "🎵 Smooth Jazz: OFF";
+        jazzBtn.textContent = "🎵 Music: OFF";
         jazzBtn.classList.remove("playing");
       }
     }
