@@ -235,11 +235,12 @@ def burn_overlay(image_path, wx, dt_local):
     draw.rectangle((lx1, ly1, lx2, ly2), fill=(135, 24, 28, 230), outline=(255, 255, 255, 80), width=1)
     draw.ellipse((lx1 + 12, ly1 + 10, lx1 + 30, ly1 + 28), fill=(255, 255, 255, 255), outline=(220, 38, 38, 255), width=3)
     f_live = load_font(22)
-    
     draw.text((lx1 + 38, ly1 + 6), "LIVE", fill=(255, 255, 255, 255), font=f_live)
+
     final_img = Image.alpha_composite(img, overlay).convert("RGB")
     final_img.save(image_path, "JPEG", quality=92)
-    
+
+
 async def capture_sky():
     token_data = json.loads(os.environ["BLINK_TOKEN_JSON"])
     camera_name = os.environ["BLINK_CAMERA_NAME"]
