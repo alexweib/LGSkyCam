@@ -177,21 +177,23 @@ def burn_overlay(image_path, wx, dt_local):
     bx1, by1, bx2, by2 = 20, 18, W - 20, 108
     draw.rectangle((bx1, by1, bx2, by2), fill=(255, 255, 255, 240))
 
-    # Left Brand Logo: WWNLogo.png
-    div1_x = 290
+    # Left Brand Logo (WWNLogo.png) + WEIBEL WEATHER NETWORK Text
+    left_x = bx1 + 14
     if os.path.exists("WWNLogo.png"):
         llogo = Image.open("WWNLogo.png").convert("RGBA")
-        lh = 76
+        lh = 74
         lw = int(llogo.width * (lh / llogo.height))
-        if lw > (div1_x - bx1 - 24):
-            lw = div1_x - bx1 - 24
-            lh = int(llogo.height * (lw / llogo.width))
         llogo = llogo.resize((lw, lh), Image.Resampling.LANCZOS)
-        lx = bx1 + ((div1_x - bx1) - lw) // 2
-        ly = by1 + ((by2 - by1) - lh) // 2
-        overlay.paste(llogo, (lx, ly), llogo)
+        overlay.paste(llogo, (left_x, by1 + 8), llogo)
+        left_x += lw + 12
+
+    f_brand = load_font(44)
+    f_sub = load_font(17)
+    draw.text((left_x, by1 + 12), "WEIBEL", fill=(105, 18, 22, 255), font=f_brand)
+    draw.text((left_x + 2, by1 + 60), "WEATHER NETWORK", fill=(15, 23, 42, 255), font=f_sub)
 
     # Vertical Dividers
+    div1_x = 365
     div2_x = W - 175
     draw.line(((div1_x, by1 + 10), (div1_x, by2 - 10)), fill=(180, 188, 200, 255), width=2)
     draw.line(((div2_x, by1 + 10), (div2_x, by2 - 10)), fill=(180, 188, 200, 255), width=2)
