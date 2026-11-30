@@ -239,29 +239,39 @@ def burn_overlay(image_path, wx, dt_local):
     draw.text((lx1 + 38, ly1 + 6), "LIVE", fill=(255, 255, 255, 255), font=f_live)
     final_img = Image.alpha_composite(img, overlay).convert("RGB")
     final_img.save(image_path, "JPEG", quality=92)
-    async def capture_sky():
+    
+async def capture_sky():
     token_data = json.loads(os.environ["BLINK_TOKEN_JSON"])
     camera_name = os.environ["BLINK_CAMERA_NAME"]
+
     session = ClientSession()
     try:
-    blink = Blink(session=session)
-    blink.auth = Auth(token_data, no_prompt=True, session=session)
-    await blink.start()
-    if camera_name not in blink.cameras:
-    available = list(blink.cameras.keys())
-    raise ValueError(f"Camera '{camera_name}' not found. Available: {available}")
-    camera = blink.cameras[camera_name]
-    await camera.snap_picture()
-    await blink.refresh(force=True)
-    await camera.image_to_file("skycam.jpg")
-    wx = await fetch_weather()
-    now_utc = datetime.now(timezone.utc)
-    now_detroit = now_utc.astimezone(ZoneInfo("America/Detroit"))
-    burn_overlay("skycam.jpg", wx, now_detroit)
-    with open("status.json", "w") as f:
-    json.dump({"updated_utc": now_utc.isoformat()}, f)
-    print("Snapshot with updated broadcast telemetry saved successfully!")
+        blink = Blink(session=session)
+        blink.auth = Auth(token_data, no_prompt=True, session=session)
+        await blink.start()
+
+        if camera_name not in blink.cameras:
+            available = list(blink.cameras.keys())
+            raise ValueError(f"Camera '{camera_name}' not found. Available: {available}")
+
+        camera = blink.cameras[camera_name]
+        await camera.snap_picture()
+        await blink.refresh(force=True)
+        await camera.image_to_file("skycam.jpg")
+
+        wx = await fetch_weather()
+        now_utc = datetime.now(timezone.utc)
+        now_detroit = now_utc.astimezone(ZoneInfo("America/Detroit"))
+
+        burn_overlay("skycam.jpg", wx, now_detroit)
+
+        with open("status.json", "w") as f:
+            json.dump({"updated_utc": now_utc.isoformat()}, f)
+
+        print("Snapshot with updated broadcast telemetry saved successfully!")
     finally:
-    await session.close()
-    if name == "main":
+        await session.close()
+
+
+if __name__ == "__main__":
     asyncio.run(capture_sky())
