@@ -28,7 +28,6 @@ def load_font(size):
     return ImageFont.load_default()
 
 def classify_precip(code, cur_precip, rain_1h):
-    # WMO weather codes: drizzle/rain (51-67, 80-82), snow (71-77, 85-86), thunder (95-99)
     if code in (56, 57, 66, 67):
         return "FRZ RAIN", max(cur_precip, rain_1h)
     if code in (71, 73, 75, 77, 85, 86):
@@ -40,12 +39,12 @@ def classify_precip(code, cur_precip, rain_1h):
     return None, 0.0
 
 async def fetch_weather():
-    base_url = "https://" + "://open-meteo.com" + "/v1/forecast"
+    base_url = "https://" + "api.open-meteo.com" + "/v1/forecast"
     params = {
         "latitude": LAT,
         "longitude": LON,
-        "current": "temperature_2m,apparent_temperature,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,is_day",
-        "hourly": "precipitation",
+        "current": "temperature_2m,apparent_temperature,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day",
+        "hourly": "wind_gusts_10m,precipitation",
         "past_days": 1,
         "forecast_days": 1,
         "temperature_unit": "fahrenheit",
@@ -68,13 +67,21 @@ async def fetch_weather():
         times = hourly.get("time", [])
         idx = next((i for i, t in enumerate(times) if t.startswith(now_hour)), max(0, len(times) - 1))
 
+        start_24 = max(0, idx - 23)
+        all_gusts = hourly.get("wind_gusts_10m", [])
         all_rain = hourly.get("precipitation", [])
+
+        gusts_24 = [v for v in all_gusts[start_24:idx + 1] if v is not None]
+        gusts_1h = [v for v in all_gusts[max(0, idx - 1):idx + 1] if v is not None]
         rain_1h = float(all_rain[idx] or 0) if idx < len(all_rain) else 0.0
 
         temp = round(cur.get("temperature_2m", 0))
         feels = round(cur.get("apparent_temperature", temp))
         wind_dir = deg_to_compass(cur.get("wind_direction_10m", 0))
         wind_spd = round(cur.get("wind_speed_10m", 0))
+        cur_gust = round(cur.get("wind_gusts_10m", 0))
+        gust_1h = round(max(gusts_1h)) if gusts_1h else cur_gust
+        gust_24h = round(max(gusts_24)) if gusts_24 else cur_gust
         baro_inhg = float(cur.get("pressure_msl", 1013.25)) * 0.02953
         code = int(cur.get("weather_code", 0))
         cloud_cover = int(cur.get("cloud_cover", 0))
@@ -83,14 +90,14 @@ async def fetch_weather():
 
         parts = [f"TEMP: {temp}°"]
 
-        # Wind chill or feels like only when meaningful (>= 2 deg difference)
         if abs(feels - temp) >= 2:
             label = "WIND CHILL" if (temp <= 50 and feels < temp) else "FEELS LIKE"
             parts.append(f"{label}: {feels}°")
 
         parts.append(f"WIND: {wind_dir} {wind_spd}")
+        parts.append(f"GUST 1H: {gust_1h}")
+        parts.append(f"GUST 24H: {gust_24h}")
 
-        # Precipitation type & amount only if falling
         precip_type, precip_amt = classify_precip(code, cur_precip, rain_1h)
         if precip_type:
             if precip_amt > 0:
@@ -101,7 +108,7 @@ async def fetch_weather():
         parts.append(f"BARO: {baro_inhg:.2f}\"")
 
         return {
-            "ticker": "   ".join(parts),
+            "ticker": "  |  ".join(parts),
             "cloud_cover": cloud_cover,
             "code": code,
             "is_day": is_day,
@@ -109,21 +116,19 @@ async def fetch_weather():
     except Exception as e:
         print("Weather API warning (using fallback):", repr(e))
         return {
-            "ticker": "TEMP: --°   WIND: --   BARO: --\"",
+            "ticker": "TEMP: --°  |  WIND: --  |  GUST 1H: --  |  GUST 24H: --  |  BARO: --\"",
             "cloud_cover": 50,
             "code": 2,
             "is_day": 1,
         }
 
 def draw_weather_icon(draw, x, y, size, cloud_cover, code, is_day):
-    # Determine condition from weather_code first, then cloud_cover %
     is_snow = code in (71, 73, 75, 77, 85, 86)
     is_storm = code in (95, 96, 99)
     is_rain = code in (51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82)
 
     cx, cy = x + size // 2, y + size // 2
 
-    # Clear / Mostly Clear (< 25% clouds and no active precip)
     if not (is_snow or is_storm or is_rain) and cloud_cover < 25:
         if is_day:
             r = size // 4
@@ -139,14 +144,12 @@ def draw_weather_icon(draw, x, y, size, cloud_cover, code, is_day):
             draw.ellipse((cx - r + 7, cy - r - 4, cx + r + 7, cy + r - 4), fill=(10, 12, 16, 255))
         return
 
-    # Partly Cloudy (25% - 69% clouds and no active precip): Sun/Moon peeking behind cloud
     if not (is_snow or is_storm or is_rain) and cloud_cover < 70:
         sr = size // 5
         sx, sy = x + size // 3, y + size // 3
         sun_color = (250, 204, 21, 255) if is_day else (203, 213, 225, 255)
         draw.ellipse((sx - sr, sy - sr, sx + sr, sy + sr), fill=sun_color)
 
-    # Cloud body (used for Partly Cloudy, Overcast, Rain, Snow, Storm)
     cloud_color = (148, 163, 184, 255) if (is_storm or is_rain) else (241, 245, 249, 255)
     cy_base = y + int(size * 0.56)
     draw.ellipse((x + 4, cy_base - 8, x + 20, cy_base + 8), fill=cloud_color)
@@ -154,7 +157,6 @@ def draw_weather_icon(draw, x, y, size, cloud_cover, code, is_day):
     draw.ellipse((x + 21, cy_base - 9, x + 36, cy_base + 8), fill=cloud_color)
     draw.rectangle((x + 11, cy_base - 2, x + 29, cy_base + 8), fill=cloud_color)
 
-    # Active Precipitation Symbols below cloud
     if is_rain:
         for rx in (x + 12, x + 20, x + 28):
             draw.line(((rx, cy_base + 10), (rx - 2, cy_base + 16)), fill=(56, 189, 248, 255), width=2)
@@ -215,13 +217,13 @@ def burn_overlay(image_path, wx, dt_local):
         overlay.paste(rlogo, (rx, by1 + 5), rlogo)
 
     # 2. Black Telemetry Ticker Bar + Dynamic Cloud/Weather Icon
-    tx1, ty1, tx2, ty2 = 85, 108, W - 175, 146
+    tx1, ty1, tx2, ty2 = 35, 108, W - 175, 146
     draw.rectangle((tx1, ty1, tx2, ty2), fill=(10, 12, 16, 238))
 
-    draw_weather_icon(draw, tx1 + 12, ty1 + 1, 36, wx["cloud_cover"], wx["code"], wx["is_day"])
+    draw_weather_icon(draw, tx1 + 10, ty1 + 1, 36, wx["cloud_cover"], wx["code"], wx["is_day"])
 
-    f_ticker = load_font(21)
-    draw.text((tx1 + 56, ty1 + 7), wx["ticker"], fill=(255, 255, 255, 255), font=f_ticker)
+    f_ticker = load_font(18)
+    draw.text((tx1 + 52, ty1 + 9), wx["ticker"], fill=(255, 255, 255, 255), font=f_ticker)
 
     # 3. Top-Right Timestamp Box
     ts_x1, ts_y1, ts_x2, ts_y2 = W - 175, 108, W - 20, 152
