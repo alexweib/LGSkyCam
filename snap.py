@@ -276,3 +276,6 @@ async def capture_sky():
 
 if __name__ == "__main__":
     asyncio.run(capture_sky())
+
+if __name__ == "__main__":
+    asyncio.run(capture_sky())
