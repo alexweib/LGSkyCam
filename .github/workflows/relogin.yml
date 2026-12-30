@@ -1,0 +1,58 @@
+name: Blink Phone Re-Login
+
+on:
+  workflow_dispatch:
+    inputs:
+      pin:
+        description: 'Leave BLANK first to send PIN; enter 6-digit PIN on 2nd run'
+        required: false
+        type: string
+
+jobs:
+  auth:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install blinkpy
+        run: pip install blinkpy aiohttp
+
+      - name: Authenticate & Save Token
+        env:
+          BLINK_EMAIL: ${{ secrets.BLINK_EMAIL }}
+          BLINK_PASSWORD: ${{ secrets.BLINK_PASSWORD }}
+          PIN: ${{ github.event.inputs.pin }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          python - << 'EOF'
+          import asyncio, os, uuid
+          from aiohttp import ClientSession
+          from blinkpy.blinkpy import Blink
+          from blinkpy.auth import Auth, BlinkTwoFARequiredError
+
+          async def main():
+              hw_id = str(uuid.uuid4()).upper()
+              session = ClientSession()
+              blink = Blink(session=session)
+              blink.auth = Auth(
+                  {"username": os.environ["BLINK_EMAIL"], "password": os.environ["BLINK_PASSWORD"], "hardware_id": hw_id},
+                  no_prompt=False,
+                  session=session,
+              )
+              try:
+                  await blink.start()
+              except BlinkTwoFARequiredError:
+                  pin = os.environ.get("PIN", "").strip()
+                  if not pin:
+                      print("2FA PIN SENT! Check your email/SMS, then run this workflow again with the PIN.")
+                      await session.close()
+                      return
+                  await blink.send_2fa_code(pin)
+
+              await blink.save("blink_token.json")
+              await session.close()
+              print("TOKEN_SAVED")
+          asyncio.run(main())
+          EOF
+          if [ -f blink_token.json ]; then
+            gh secret set BLINK_TOKEN_JSON < blink_token.json
+            echo "Successfully updated BLINK_TOKEN_JSON secret!"
+          fi
